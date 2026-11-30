@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="쭈니(2025 Model Y Juniper Long Range) + Tesla Gen 3 Wall Connector 충전 시간 계산기. 오프라인 단일 파일.">
+<title>쭈니 충전 계산기</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0a0d12;
+    --card:#141a22;
+    --card-sub:#1a212b;
+    --track:#242c37;
+    --line:rgba(255,255,255,.09);
+    --txt:#f2f5f8;
+    --dim:#8f9dab;
+    --dim2:#6b7785;
+    --accent:#e31937;
+    --accent-soft:rgba(227,25,55,.14);
+    --res:linear-gradient(168deg,#1f2937 0%,#131920 55%,#10151b 100%);
+    --res-txt:#ffffff;
+    --res-dim:rgba(255,255,255,.62);
+    --res-line:rgba(255,255,255,.12);
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --r:18px;
+  }
+  [data-theme="light"]{
+    color-scheme: light;
+    --bg:#eef1f5;
+    --card:#ffffff;
+    --card-sub:#f4f6fa;
+    --track:#e2e7ee;
+    --line:rgba(13,20,24,.10);
+    --txt:#0d1418;
+    --dim:#5d6b79;
+    --dim2:#8493a1;
+    --accent:#d40f2c;
+    --accent-soft:rgba(212,15,44,.09);
+    --res:linear-gradient(168deg,#ffffff 0%,#f1f5f9 100%);
+    --res-txt:#0d1418;
+    --res-dim:rgba(13,20,24,.6);
+    --res-line:rgba(13,20,24,.1);
+    --shadow:0 10px 28px rgba(19,32,45,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    font-size:16px;line-height:1.45;
+    letter-spacing:-0.01em;
+    font-feature-settings:"tnum" 1;
+    padding:0 14px calc(28px + env(safe-area-inset-bottom));
+    max-width:520px;margin:0 auto;
+    transition:background .2s ease,color .2s ease;
+  }
+  [hidden]{display:none !important}
+  h1,h2,h3,p{margin:0}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  strong{font-weight:700}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:10px;
+    padding:calc(14px + env(safe-area-inset-top)) 2px 14px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .bolt{
+    width:38px;height:38px;flex:0 0 38px;border-radius:12px;
+    display:grid;place-items:center;font-size:19px;
+    background:var(--accent-soft);color:var(--accent);
+  }
+  .brand h1{font-size:17px;font-weight:700;letter-spacing:-0.02em}
+  .brand .sub{font-size:11.5px;color:var(--dim);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .icon-btn{
+    flex:0 0 44px;width:44px;height:44px;border-radius:50%;
+    display:grid;place-items:center;font-size:18px;
+    background:var(--card);border:1px solid var(--line);
+  }
+  .icon-btn:active{transform:scale(.94)}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;margin-bottom:12px;
+  }
+  .card > h2{
+    font-size:13px;font-weight:600;color:var(--dim);
+    letter-spacing:.02em;margin-bottom:12px;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+  }
+
+  /* ---------- result ---------- */
+  .result{
+    background:var(--res);color:var(--res-txt);
+    border:1px solid var(--res-line);
+    box-shadow:var(--shadow);
+    padding:16px 16px 14px;margin-bottom:12px;
+    position:relative;overflow:hidden;
+  }
+  .result::after{
+    content:"";position:absolute;right:-70px;top:-90px;width:210px;height:210px;border-radius:50%;
+    background:radial-gradient(circle,rgba(227,25,55,.20),rgba(227,25,55,0) 70%);
+    pointer-events:none;
+  }
+  [data-theme="light"] .result::after{background:radial-gradient(circle,rgba(212,15,44,.10),rgba(212,15,44,0) 70%)}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;
+    position:relative;z-index:1;margin-bottom:10px}
+  .pill{
+    font-size:12px;font-weight:600;letter-spacing:0;
+    padding:5px 10px;border-radius:999px;
+    background:var(--accent-soft);background:rgba(255,255,255,.09);
+    color:var(--res-txt);
+  }
+  [data-theme="light"] .pill{background:rgba(13,20,24,.06)}
+  .eta-label{font-size:12px;color:var(--res-dim);letter-spacing:.02em}
+  .eta-time{
+    font-size:clamp(38px,12.6vw,52px);line-height:1.05;font-weight:800;
+    letter-spacing:-0.035em;margin:2px 0 2px;
+  }
+  .eta-sub{font-size:12.5px;color:var(--res-dim)}
+  .metrics{
+    display:grid;grid-template-columns:1fr 1fr;gap:1px;
+    margin-top:14px;border-radius:12px;overflow:hidden;
+    background:var(--res-line);
+    position:relative;z-index:1;
+  }
+  .metrics > div{background:rgba(0,0,0,.18);padding:10px 12px;min-width:0}
+  [data-theme="light"] .metrics > div{background:rgba(255,255,255,.72)}
+  .metrics .k{font-size:11px;color:var(--res-dim);display:block;line-height:1.3;margin-bottom:2px}
+  .metrics .v{font-size:17px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap}
+  .metrics .v small{font-size:11.5px;font-weight:600;color:var(--res-dim);letter-spacing:0}
+  .formula{
+    margin-top:11px;font-size:11.5px;line-height:1.5;color:var(--res-dim);
+    position:relative;z-index:1;
+  }
+
+  /* ---------- value rows ---------- */
+  .ctl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+  .ctl-row .name{font-size:12.5px;color:var(--dim);font-weight:600;display:block;letter-spacing:.01em}
+  .val-wrap{min-width:0}
+  .big-val{font-size:34px;font-weight:800;letter-spacing:-0.035em;line-height:1.1}
+  .big-val.sm{font-size:27px}
+  .big-val span{font-size:15px;font-weight:700;color:var(--dim);margin-left:3px;letter-spacing:0}
+  .big-val.sm span{font-size:13px}
+  .right-val{font-size:15px;font-weight:700;letter-spacing:-0.01em}
+  .right-val em{font-style:normal;color:var(--dim);font-weight:600;font-size:12.5px}
+
+  .stepper{display:flex;gap:8px;flex:0 0 auto}
+  .stepper button{
+    width:52px;height:46px;border-radius:14px;
+    background:var(--card-sub);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:22px;font-weight:500;line-height:1;
+  }
+  .stepper button:disabled{opacity:.32}
+  .stepper button:active{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+  /* ---------- sliders ---------- */
+  input[type="range"]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:44px;margin:0;background:transparent;display:block;
+    touch-action:pan-y;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:10px;border-radius:999px;
+    background:linear-gradient(to right, var(--accent) 0%, var(--accent) var(--p,50%), var(--track) var(--p,50%), var(--track) 100%);
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:28px;height:28px;border-radius:50%;margin-top:-9px;
+    background:#fff;border:1px solid rgba(0,0,0,.12);
+    box-shadow:0 2px 8px rgba(0,0,0,.35),0 0 0 3px var(--accent-soft);
+  }
+  input[type="range"]::-moz-range-track{height:10px;border-radius:999px;background:var(--track)}
+  input[type="range"]::-moz-range-progress{height:10px;border-radius:999px;background:var(--accent)}
+  input[type="range"]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+
+  /* ---------- presets ---------- */
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chip{
+    flex:1 1 0;min-width:56px;min-height:42px;
+    display:grid;place-items:center;
+    padding:0 10px;border-radius:12px;
+    background:var(--card-sub);border:1px solid transparent;
+    font-size:13.5px;font-weight:600;color:var(--txt);
+    letter-spacing:-0.01em;white-space:nowrap;
+  }
+  .chip:active{transform:scale(.97)}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+  /* ---------- soc block ---------- */
+  .soc-block + .soc-block{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .soc-track{position:relative;height:10px;border-radius:999px;background:var(--track);overflow:hidden;margin:2px 0 10px}
+  .soc-fill{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),#ff6b52);border-radius:999px}
+  .hint{font-size:12px;color:var(--dim2);line-height:1.5;margin-top:10px}
+  .hint.warn{color:var(--accent);font-weight:600}
+
+  /* ---------- segmented ---------- */
+  .seg{display:flex;gap:4px;background:var(--card-sub);border-radius:12px;padding:4px}
+  .seg button{
+    flex:1;min-height:42px;border-radius:9px;
+    font-size:13.5px;font-weight:600;color:var(--dim);
+    display:grid;place-items:center;
+  }
+  .seg button.on{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(227,25,55,.3)}
+  [data-theme="light"] .seg button.on{color:#fff}
+  .time-input{
+    width:100%;margin-top:10px;min-height:50px;
+    padding:0 14px;border-radius:12px;
+    background:var(--card-sub);border:1px solid var(--line);color:var(--txt);
+    font-size:16px;font-weight:700;font-family:inherit;letter-spacing:-0.01em;
+  }
+
+  /* ---------- comparison table ---------- */
+  table.cmp{width:100%;border-collapse:collapse;table-layout:fixed}
+  table.cmp th{
+    font-size:11px;font-weight:600;color:var(--dim2);
+    text-align:right;padding:0 6px 8px;letter-spacing:.02em;
+  }
+  table.cmp th:first-child{text-align:left;width:64px}
+  table.cmp td{
+    text-align:right;padding:11px 6px;font-size:14px;font-weight:600;
+    border-top:1px solid var(--line);white-space:nowrap;
+    letter-spacing:-0.01em;
+  }
+  table.cmp td:first-child{text-align:left;font-weight:700}
+  table.cmp td .u{font-size:11px;font-weight:600;color:var(--dim2);margin-left:1px}
+  table.cmp td .d{font-size:10.5px;font-weight:700;color:var(--dim2);margin-left:4px;letter-spacing:0}
+  table.cmp tbody tr{border-radius:12px;cursor:pointer}
+  table.cmp tbody tr:active td{background:var(--accent-soft)}
+  table.cmp tbody tr.on td{background:var(--accent-soft);color:var(--accent)}
+  table.cmp tbody tr.on td .u{color:var(--accent);opacity:.7}
+  table.cmp tbody tr.on td .d{color:var(--accent)}
+  table.cmp tbody tr.on td:first-child::before{content:"▸ ";font-size:11px}
+  table.cmp tbody tr.sel-ghost td{color:var(--dim)}
+
+  /* ---------- accordion ---------- */
+  .acc-head{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    min-height:44px;text-align:left;
+  }
+  .acc-head .t{font-size:13.5px;font-weight:700;letter-spacing:-0.01em}
+  .acc-head .t small{display:block;font-size:11.5px;font-weight:500;color:var(--dim2);letter-spacing:0;margin-top:2px}
+  .acc-head .caret{font-size:12px;color:var(--dim);transition:transform .2s ease}
+  .acc-head[aria-expanded="true"] .caret{transform:rotate(180deg)}
+  .acc-body{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .field + .field{margin-top:14px}
+  .field .lbl{font-size:12.5px;font-weight:600;color:var(--dim);margin-bottom:7px}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .toggle{
+    flex:0 0 54px;width:54px;height:32px;border-radius:999px;
+    background:var(--track);position:relative;transition:background .18s ease;
+  }
+  .toggle::after{
+    content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .18s ease;
+  }
+  .toggle[aria-checked="true"]{background:var(--accent)}
+  .toggle[aria-checked="true"]::after{transform:translateX(22px)}
+  .note{
+    font-size:11.5px;line-height:1.6;color:var(--dim2);
+    background:var(--card-sub);border-radius:12px;padding:11px 12px;margin-top:14px;
+  }
+  .note b{color:var(--dim);font-weight:700}
+  footer{font-size:11px;color:var(--dim2);text-align:center;padding:6px 6px 0;line-height:1.6;margin-bottom:64px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- sticky mini summary ---------- */
+  .mini{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    max-width:520px;margin:0 auto;
+    padding:9px 16px calc(9px + env(safe-area-inset-bottom));
+    background:rgba(12,16,22,.88);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border-top:1px solid var(--line);
+    transform:translateY(115%);transition:transform .24s cubic-bezier(.32,.72,0,1);
+    pointer-events:none;
+  }
+  [data-theme="light"] .mini{background:rgba(255,255,255,.9)}
+  .mini.on{transform:translateY(0);pointer-events:auto}
+  .mini-l{min-width:0}
+  .mini-dur{display:block;font-size:16px;font-weight:800;letter-spacing:-0.02em;line-height:1.2}
+  .mini-sub{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .mini-r{flex:0 0 auto;text-align:right}
+  .mini-k{display:block;font-size:10.5px;color:var(--dim2);letter-spacing:.02em}
+  .mini-eta{display:block;font-size:18px;font-weight:800;letter-spacing:-0.03em;color:var(--accent);line-height:1.15}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="bolt" aria-hidden="true">⚡</div>
+    <div style="min-width:0">
+      <h1>쭈니 충전 계산기</h1>
+      <p class="sub">Model Y Juniper LR · Gen 3 Wall Connector</p>
+    </div>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="라이트/다크 테마 전환"><span id="themeIcon">☾</span></button>
+</header>
+
+<main>
+  <!-- 결과 -->
+  <section class="card result" aria-live="polite">
+    <div class="pills">
+      <span class="pill" id="pillSoc">20% → 80%</span>
+      <span class="pill" id="pillAmp">32 A · 7.36 kW</span>
+    </div>
+    <div class="eta">
+      <div class="eta-label">충전 완료 예상</div>
+      <div class="eta-time" id="finishTime">오후 8:11</div>
+      <div class="eta-sub" id="finishSub">오늘 · 지금 시작</div>
+    </div>
+    <div class="metrics">
+      <div>
+        <span class="k">소요 시간</span>
+        <span class="v" id="mDur">6시간 54분</span>
+      </div>
+      <div>
+        <span class="k">공급 전력</span>
+        <span class="v" id="mKw">7.36 <small>kW</small></span>
+      </div>
+      <div>
+        <span class="k">배터리 충전량</span>
+        <span class="v" id="mAdded">+45.0 <small>kWh</small></span>
+      </div>
+      <div>
+        <span class="k">예상 소비 전력량</span>
+        <span class="v" id="mWall">50.8 <small>kWh</small></span>
+      </div>
+    </div>
+    <div class="formula" id="formula">32 A × 230 V = 7.36 kW</div>
+  </section>
+
+  <!-- 충전 전류 -->
+  <section class="card">
+    <h2>충전 전류 <span class="right-val" id="ampCap" style="font-size:12.5px;color:var(--dim2);font-weight:600">단상</span></h2>
+    <div class="ctl-row">
+      <div class="val-wrap">
+        <span class="name">AC 전류</span>
+        <div class="big-val" id="ampBig">32<span>A</span></div>
+      </div>
+      <div class="stepper">
+        <button id="ampMinus" aria-label="전류 1A 줄이기">−</button>
+        <button id="ampPlus" aria-label="전류 1A 늘리기">+</button>
+      </div>
+    </div>
+    <input type="range" id="ampRange" min="5" max="32" step="1" value="32" aria-label="충전 전류 (암페어)">
+    <div class="presets" id="ampPresets"></div>
+    <p class="hint" id="ampHint">Gen 3 Wall Connector 단상 최대 32 A</p>
+  </section>
+
+  <!-- 배터리 -->
+  <section class="card">
+    <h2>배터리 <span class="right-val" id="socAdded">+45.0 kWh</span></h2>
+
+    <div class="soc-block">
+      <div class="ctl-row">
+        <div class="val-wrap">
+          <span class="name">시작</span>
+          <div class="big-val sm" id="startBig">20<span>%</span></div>
+        </div>
+        <div class="stepper">
+          <button id="startMinus" aria-label="시작 충전량 1% 줄이기">−</button>
+          <button id="startPlus" aria-label="시작 충전량 1% 늘리기">+</button>
+        </div>
+      </div>
+      <input type="range" id="startRange" min="0" max="99" step="1" value="20" aria-label="시작 충전량 (%)">
+    </div>
+
+    <div class="soc-block">
+      <div class="ctl-row">
+        <div class="val-wrap">
+          <span class="name">목표</span>
+          <div class="big-val sm" id="targetBig">80<span>%</span></div>
+        </div>
+        <div class="stepper">
+          <button id="targetMinus" aria-label="목표 충전량 1% 줄이기">−</button>
+          <button id="targetPlus" aria-label="목표 충전량 1% 늘리기">+</button>
+        </div>
+      </div>
+      <input type="range" id="targetRange" min="1" max="100" step="1" value="80" aria-label="목표 충전량 (%)">
+      <div class="soc-track" aria-hidden="true"><div class="soc-fill" id="socFill" style="left:20%;width:60%"></div></div>
+    </div>
+
+    <div class="presets" id="socPresets"></div>
+    <p class="hint" id="socHint"></p>
+  </section>
+
+  <!-- 시작 시각 -->
+  <section class="card">
+    <h2>시작 시각</h2>
+    <div class="seg" id="startSeg">
+      <button data-mode="now" class="on">지금 시작</button>
+      <button data-mode="at">시각 지정</button>
+    </div>
+    <input type="time" class="time-input" id="startTimeInput" aria-label="충전 시작 시각" hidden>
+  </section>
+
+  <!-- 비교 표 -->
+  <section class="card">
+    <h2>암페어별 비교 <span style="font-size:11.5px;font-weight:500;color:var(--dim2)" id="cmpCaption">20% → 80% 기준</span></h2>
+    <table class="cmp">
+      <thead>
+        <tr><th>전류</th><th>공급 전력</th><th>소요 시간</th><th>완료</th></tr>
+      </thead>
+      <tbody id="cmpBody"></tbody>
+    </table>
+    <p class="hint">행을 탭하면 그 전류로 바로 계산해요. <b style="color:var(--dim)">+1</b>은 다음 날 완료.</p>
+  </section>
+
+  <!-- 설정 -->
+  <section class="card">
+    <button class="acc-head" id="accBtn" aria-expanded="false" aria-controls="accBody">
+      <span class="t">설정 <small>배터리 용량 · 전압 · 손실 보정</small></span>
+      <span class="caret" aria-hidden="true">▾</span>
+    </button>
+    <div class="acc-body" id="accBody" hidden>
+      <div class="field">
+        <div class="lbl">배터리 용량 (가용)</div>
+        <div class="seg" id="capSeg">
+          <button data-cap="75">75 kWh · 2025 초기형</button>
+          <button data-cap="79">79 kWh · 2025.07~</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="lbl">전압</div>
+        <div class="seg" id="voltSeg">
+          <button data-volt="220">220 V</button>
+          <button data-volt="230">230 V</button>
+          <button data-volt="240">240 V</button>
+        </div>
+        <p class="hint" style="margin-top:8px">호주 단상 표준은 230 V 입니다 (기본값).</p>
+      </div>
+
+      <div class="field">
+        <div class="toggle-row">
+          <div>
+            <div class="lbl" style="margin:0">충전 손실 반영 (실측 보정)</div>
+            <div class="hint" style="margin-top:3px">AC-DC 효율 ~92%, 대기 전력 0.25 kW</div>
+          </div>
+          <button class="toggle" id="lossToggle" role="switch" aria-checked="true" aria-label="충전 손실 반영"></button>
+        </div>
+      </div>
+
+      <p class="note" id="calcNote"></p>
+    </div>
+  </section>
+
+  <footer>
+    계산값은 추정치입니다. 배터리가 차거나 더울 때, 90% 이상 구간에서는 실제 시간이 조금 더 걸릴 수 있어요.<br>
+    설정값은 이 브라우저에만 저장되고 외부로 전송되지 않습니다.
+  </footer>
+</main>
+
+<div class="mini" id="mini" aria-hidden="true">
+  <div class="mini-l">
+    <span class="mini-dur" id="miniDur">6시간 54분</span>
+    <span class="mini-sub" id="miniSub">20% → 80% · 32 A</span>
+  </div>
+  <div class="mini-r">
+    <span class="mini-k">완료 예상</span>
+    <span class="mini-eta" id="miniEta">오전 8:17</span>
+  </div>
+</div>
+
+<noscript>
+  <p style="padding:16px;color:#e31937">이 계산기는 JavaScript가 필요합니다.</p>
+</noscript>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'juni-charge-v1';
+  var D = { amp:32, socA:20, socB:80, cap:75, volt:230, loss:true, mode:'now', at:'', theme:null };
+  var state = { amp:D.amp, socA:D.socA, socB:D.socB, cap:D.cap, volt:D.volt, loss:D.loss, mode:D.mode, at:D.at, theme:D.theme };
+
+  /* ---------- storage ---------- */
+  function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+  function intOr(v, d, lo, hi){
+    var n = Number(v);
+    if(!isFinite(n)) return d;
+    return clamp(Math.round(n), lo, hi);
+  }
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return;
+      var s = JSON.parse(raw) || {};
+      state.amp  = intOr(s.amp,  D.amp,  5, 32);
+      state.socA = intOr(s.socA, D.socA, 0, 99);
+      state.socB = intOr(s.socB, D.socB, 1, 100);
+      state.cap  = (Number(s.cap) === 79) ? 79 : 75;
+      state.volt = [220,230,240].indexOf(Number(s.volt)) >= 0 ? Number(s.volt) : 230;
+      state.loss = (s.loss === false || s.loss === 'false') ? false : true;
+      state.mode = (s.mode === 'at') ? 'at' : 'now';
+      state.at   = (/^\d{2}:\d{2}$/.test(String(s.at))) ? String(s.at) : '';
+      state.theme = (s.theme === 'light' || s.theme === 'dark') ? s.theme : null;
+      if(state.socB <= state.socA) state.socB = Math.min(100, state.socA + 1);
+    }catch(e){ /* 파일로 열어 저장이 막힌 경우: 무해하게 무시 */ }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ /* 무시 */ }
+  }
+
+  /* ---------- physics ---------- */
+  function acKw(amp){ return state.volt * amp / 1000; }
+  function effKw(amp){
+    var ac = acKw(amp);
+    if(!state.loss) return ac;
+    return Math.max(0.3, ac * 0.92 - 0.25);
+  }
+  function calc(amp){
+    var ac = acKw(amp);
+    var eff = effKw(amp);
+    var kwh = state.cap * (state.socB - state.socA) / 100;
+    var hours = eff > 0 ? kwh / eff : 0;
+    return { ac:ac, eff:eff, kwh:kwh, hours:hours, wall: ac * hours };
+  }
+
+  /* ---------- time helpers ---------- */
+  var DAYS = ['일','월','화','수','목','금','토'];
+  var MINUTE = 60000;
+  function startDate(now){
+    now = now || new Date();
+    if(state.mode !== 'at' || !state.at) return new Date(now.getTime());
+    var parts = state.at.split(':');
+    var h = Number(parts[0]), m = Number(parts[1]);
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+    // 이미 지난 시각이면 다음 날로 (충전 예약은 다음 도래 시각으로 해석)
+    if(d.getTime() < now.getTime() - 59000) d = new Date(d.getTime() + 86400000);
+    return d;
+  }
+  function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function dayDiff(a, b){ return Math.round((startOfDay(a) - startOfDay(b)) / 86400000); }
+  function dayLabel(target, ref){
+    var diff = dayDiff(target, ref);
+    if(diff === 0) return '오늘';
+    if(diff === 1) return '내일';
+    if(diff === 2) return '모레';
+    if(diff === -1) return '어제';
+    return (target.getMonth()+1) + '월 ' + target.getDate() + '일 (' + DAYS[target.getDay()] + ')';
+  }
+  function clock(d){
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h < 12 ? '오전' : '오후';
+    var hh = h % 12; if(hh === 0) hh = 12;
+    return ap + ' ' + hh + ':' + (m < 10 ? '0' + m : m);
+  }
+  function fmtDur(hours){
+    var total = Math.round(hours * 60);
+    if(total <= 0) return '1분 미만';
+    var h = Math.floor(total / 60), m = total % 60;
+    if(h === 0) return m + '분';
+    if(m === 0) return h + '시간';
+    return h + '시간 ' + m + '분';
+  }
+  function fmtDurShort(hours){
+    var total = Math.round(hours * 60);
+    var h = Math.floor(total / 60), m = total % 60;
+    if(h === 0) return m + '분';
+    return h + 'h ' + (m < 10 ? '0' + m : m) + 'm';
+  }
+  function fmt1(v){ return (Math.round(v * 10) / 10).toFixed(1); }
+  function fmt2(v){ return (Math.round(v * 100) / 100).toFixed(2); }
+
+  /* ---------- dom ---------- */
+  function $(id){ return document.getElementById(id); }
+  var el = {
+    themeBtn:$('themeBtn'), themeIcon:$('themeIcon'),
+    pillSoc:$('pillSoc'), pillAmp:$('pillAmp'),
+    finishTime:$('finishTime'), finishSub:$('finishSub'),
+    mDur:$('mDur'), mKw:$('mKw'), mAdded:$('mAdded'), mWall:$('mWall'),
+    formula:$('formula'),
+    ampRange:$('ampRange'), ampBig:$('ampBig'),
+    ampMinus:$('ampMinus'), ampPlus:$('ampPlus'), ampPresets:$('ampPresets'), ampHint:$('ampHint'),
+    startRange:$('startRange'), startBig:$('startBig'), startMinus:$('startMinus'), startPlus:$('startPlus'),
+    targetRange:$('targetRange'), targetBig:$('targetBig'), targetMinus:$('targetMinus'), targetPlus:$('targetPlus'),
+    socFill:$('socFill'), socAdded:$('socAdded'), socHint:$('socHint'),
+    socPresets:$('socPresets'), startSeg:$('startSeg'), startTimeInput:$('startTimeInput'),
+    cmpBody:$('cmpBody'), cmpCaption:$('cmpCaption'),
+    mini:$('mini'), miniDur:$('miniDur'), miniSub:$('miniSub'), miniEta:$('miniEta'),
+    accBtn:$('accBtn'), accBody:$('accBody'), calcNote:$('calcNote'),
+    capSeg:$('capSeg'), voltSeg:$('voltSeg'), lossToggle:$('lossToggle')
+  };
+
+  var AMP_PRESETS = [6, 10, 16, 24, 32];
+  var SOC_PRESETS = [[20,80],[30,80],[50,80],[20,100]];
+
+  function setFill(input, value){
+    var min = Number(input.min), max = Number(input.max);
+    var p = ((value - min) / (max - min)) * 100;
+    input.style.setProperty('--p', p.toFixed(2) + '%');
+  }
+
+  function buildPresets(){
+    el.ampPresets.innerHTML = AMP_PRESETS.map(function(a){
+      return '<button class="chip" data-amp="' + a + '">' + a + 'A</button>';
+    }).join('');
+    el.socPresets.innerHTML = SOC_PRESETS.map(function(p){
+      return '<button class="chip" data-a="' + p[0] + '" data-b="' + p[1] + '">' + p[0] + '%→' + p[1] + '%</button>';
+    }).join('');
+  }
+
+  /* ---------- render ---------- */
+  function render(opts){
+    opts = opts || {};
+    var now = new Date();
+    var start = startDate(now);
+    var c = calc(state.amp);
+    var finish = new Date(start.getTime() + c.hours * 3600000);
+
+    // top result
+    el.pillSoc.textContent = state.socA + '% → ' + state.socB + '%';
+    el.pillAmp.textContent = state.amp + ' A · ' + fmt2(c.ac) + ' kW';
+    el.finishTime.textContent = clock(finish);
+    var subTxt = dayLabel(start, now) + ' ' + clock(start) + ' 시작';
+    if(dayDiff(finish, start) !== 0) subTxt += ' · ' + dayLabel(finish, now) + ' 완료';
+    el.finishSub.textContent = subTxt;
+
+    el.mDur.textContent = fmtDur(c.hours);
+    el.mKw.innerHTML = fmt2(c.ac) + ' <small>kW</small>';
+    el.mAdded.innerHTML = '+' + fmt1(c.kwh) + ' <small>kWh</small>';
+    el.mWall.innerHTML = fmt1(c.wall) + ' <small>kWh</small>';
+
+    if(state.loss){
+      el.formula.innerHTML = state.amp + ' A × ' + state.volt + ' V = ' + fmt2(c.ac) + ' kW &nbsp;→&nbsp; 배터리 유입 ' +
+        fmt2(c.eff) + ' kW <span style="opacity:.75">(효율 92%, 대기 0.25 kW 반영)</span>';
+    }else{
+      el.formula.innerHTML = state.amp + ' A × ' + state.volt + ' V = ' + fmt2(c.ac) + ' kW ' +
+        '<span style="opacity:.75">(손실 보정 꺼짐 · 100% 이론값)</span>';
+    }
+
+    // amperage control
+    el.ampRange.value = state.amp;
+    setFill(el.ampRange, state.amp);
+    el.ampBig.innerHTML = state.amp + '<span>A</span>';
+    el.ampMinus.disabled = state.amp <= 5;
+    el.ampPlus.disabled = state.amp >= 32;
+    Array.prototype.forEach.call(el.ampPresets.children, function(b){
+      var on = Number(b.getAttribute('data-amp')) === state.amp;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    el.ampHint.textContent = state.amp >= 32 ? 'Gen 3 Wall Connector 단상 최대 32 A · 7.36 kW' :
+      (state.amp <= 6 ? '낮은 전류는 태양광 잉여 전력과 맞추기 좋아요' : 'Gen 3 Wall Connector 단상 범위 (최대 32 A)');
+
+    // soc
+    el.startRange.value = state.socA;
+    el.targetRange.value = state.socB;
+    setFill(el.startRange, state.socA);
+    setFill(el.targetRange, state.socB);
+    el.startBig.innerHTML = state.socA + '<span>%</span>';
+    el.targetBig.innerHTML = state.socB + '<span>%</span>';
+    el.startMinus.disabled = state.socA <= 0;
+    el.startPlus.disabled = state.socA >= 99;
+    el.targetMinus.disabled = state.socB <= 1;
+    el.targetPlus.disabled = state.socB >= 100;
+    el.socFill.style.left = state.socA + '%';
+    el.socFill.style.width = Math.max(0, state.socB - state.socA) + '%';
+    el.socAdded.textContent = '+' + fmt1(c.kwh) + ' kWh';
+    el.cmpCaption.textContent = state.socA + '% → ' + state.socB + '% 기준';
+
+    if(opts.corrected){
+      el.socHint.className = 'hint warn';
+      el.socHint.textContent = '목표는 시작보다 커야 해서 자동으로 맞췄어요.';
+    }else{
+      el.socHint.className = 'hint';
+      el.socHint.textContent = '배터리 ' + state.cap + ' kWh 기준 · ' + (state.socB - state.socA) + '% = +' + fmt1(c.kwh) + ' kWh';
+    }
+
+    // start mode
+    Array.prototype.forEach.call(el.startSeg.children, function(b){
+      var on = b.getAttribute('data-mode') === state.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    el.startTimeInput.hidden = state.mode !== 'at';
+    if(state.mode === 'at'){
+      if(!el.startTimeInput.value){
+        el.startTimeInput.value = pad(now.getHours()) + ':' + pad(now.getMinutes());
+      }
+    }
+
+    // comparison
+    var rows = AMP_PRESETS.map(function(a){
+      var cc = calc(a);
+      var fin = new Date(start.getTime() + cc.hours * 3600000);
+      var on = (a === state.amp);
+      return '<tr class="' + (on ? 'on' : '') + '" data-amp="' + a + '" tabindex="0" role="button" aria-pressed="' + (on?'true':'false') + '" aria-label="' + a + '암페어로 계산">' +
+        '<td>' + a + '<span class="u">A</span></td>' +
+        '<td>' + fmt2(cc.ac) + '<span class="u">kW</span></td>' +
+        '<td>' + fmtDurShort(cc.hours) + '</td>' +
+        '<td>' + clock(fin) + (dayDiff(fin, start) > 0 ? '<span class="d">+' + dayDiff(fin, start) + '</span>' : '') + '</td>' +
+      '</tr>';
+    });
+    el.cmpBody.innerHTML = rows.join('');
+
+    // sticky mini summary
+    el.miniDur.textContent = fmtDur(c.hours);
+    el.miniSub.textContent = state.socA + '% → ' + state.socB + '% · ' + state.amp + ' A · ' + fmt2(c.ac) + ' kW';
+    el.miniEta.textContent = clock(finish);
+
+    // settings state
+    Array.prototype.forEach.call(el.capSeg.children, function(b){
+      var on = Number(b.getAttribute('data-cap')) === state.cap;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(el.voltSeg.children, function(b){
+      var on = Number(b.getAttribute('data-volt')) === state.volt;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    el.lossToggle.setAttribute('aria-checked', state.loss ? 'true' : 'false');
+
+    var base = state.volt + ' V × ' + state.amp + ' A ÷ 1000 = ' + fmt2(c.ac) + ' kW 공급. ';
+    el.calcNote.innerHTML = '<b>계산 기준</b><br>' + base +
+      (state.loss
+        ? '배터리 유입 = max(0.3, 공급 × 0.92 − 0.25) = ' + fmt2(c.eff) + ' kW (AC-DC 92%, 대기 0.25 kW). ' +
+          '소요 시간 = 충전량 ÷ 유입 전력, 소비 전력량 = 공급 전력 × 시간.'
+        : '손실 보정이 꺼져 있어 100% 효율로 계산합니다(이론값). 실제로는 더 오래 걸립니다.') +
+      ' 90% 이상 구간의 테이퍼링은 반영하지 않은 추정치입니다.';
+  }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- mutations ---------- */
+  function setAmp(v, src){
+    state.amp = intOr(v, state.amp, 5, 32);
+    render();
+    if(src !== 'silent') save();
+  }
+  function setSocA(v){
+    var n = intOr(v, state.socA, 0, 99);
+    var corrected = false;
+    state.socA = n;
+    if(state.socB <= state.socA){ state.socB = Math.min(100, state.socA + 1); corrected = true; }
+    render({ corrected: corrected });
+    save();
+  }
+  function setSocB(v){
+    var n = intOr(v, state.socB, 1, 100);
+    var corrected = false;
+    state.socB = n;
+    if(state.socB <= state.socA){ state.socA = Math.max(0, state.socB - 1); corrected = true; }
+    render({ corrected: corrected });
+    save();
+  }
+  function setPair(a, b){
+    state.socA = clamp(a, 0, 99);
+    state.socB = clamp(b, 1, 100);
+    if(state.socB <= state.socA) state.socB = Math.min(100, state.socA + 1);
+    render();
+    save();
+  }
+  function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    state.theme = t;
+    el.themeIcon.textContent = (t === 'dark') ? '☾' : '☀';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content', t === 'dark' ? '#0a0d12' : '#eef1f5');
+    save();
+  }
+
+  /* ---------- events ---------- */
+  el.ampRange.addEventListener('input', function(){ setAmp(this.value); });
+  el.ampMinus.addEventListener('click', function(){ setAmp(state.amp - 1); });
+  el.ampPlus.addEventListener('click', function(){ setAmp(state.amp + 1); });
+  el.ampPresets.addEventListener('click', function(e){
+    var b = e.target.closest('[data-amp]');
+    if(b) setAmp(Number(b.getAttribute('data-amp')));
+  });
+
+  el.startRange.addEventListener('input', function(){ setSocA(this.value); });
+  el.startMinus.addEventListener('click', function(){ setSocA(state.socA - 1); });
+  el.startPlus.addEventListener('click', function(){ setSocA(state.socA + 1); });
+  el.targetRange.addEventListener('input', function(){ setSocB(this.value); });
+  el.targetMinus.addEventListener('click', function(){ setSocB(state.socB - 1); });
+  el.targetPlus.addEventListener('click', function(){ setSocB(state.socB + 1); });
+  el.socPresets.addEventListener('click', function(e){
+    var b = e.target.closest('[data-a]');
+    if(b) setPair(Number(b.getAttribute('data-a')), Number(b.getAttribute('data-b')));
+  });
+
+  el.startSeg.addEventListener('click', function(e){
+    var b = e.target.closest('[data-mode]');
+    if(!b) return;
+    state.mode = b.getAttribute('data-mode');
+    if(state.mode === 'at' && !state.at){
+      var n = new Date();
+      var h = n.getHours() + 1;
+      state.at = pad(h % 24) + ':' + pad(n.getMinutes());
+      el.startTimeInput.value = state.at;
+    }
+    render();
+    save();
+  });
+  el.startTimeInput.addEventListener('change', function(){
+    if(/^\d{2}:\d{2}$/.test(this.value)){
+      state.at = this.value;
+      render();
+      save();
+    }
+  });
+
+  el.cmpBody.addEventListener('click', function(e){
+    var tr = e.target.closest('tr[data-amp]');
+    if(!tr) return;
+    setAmp(Number(tr.getAttribute('data-amp')));
+  });
+  el.cmpBody.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    var tr = e.target.closest('tr[data-amp]');
+    if(!tr) return;
+    e.preventDefault();
+    setAmp(Number(tr.getAttribute('data-amp')));
+  });
+
+  el.accBtn.addEventListener('click', function(){
+    var open = this.getAttribute('aria-expanded') === 'true';
+    this.setAttribute('aria-expanded', open ? 'false' : 'true');
+    el.accBody.hidden = open;
+  });
+
+  el.capSeg.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cap]');
+    if(!b) return;
+    state.cap = Number(b.getAttribute('data-cap')) === 79 ? 79 : 75;
+    render(); save();
+  });
+  el.voltSeg.addEventListener('click', function(e){
+    var b = e.target.closest('[data-volt]');
+    if(!b) return;
+    state.volt = Number(b.getAttribute('data-volt'));
+    render(); save();
+  });
+  el.lossToggle.addEventListener('click', function(){
+    state.loss = !state.loss;
+    render(); save();
+  });
+
+  el.themeBtn.addEventListener('click', function(){
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------- init ---------- */
+  load();
+  var prefersLight = false;
+  try{ prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches; }catch(e){}
+  setTheme(state.theme || (prefersLight ? 'light' : 'dark'));
+  buildPresets();
+  if(state.mode === 'at' && state.at) el.startTimeInput.value = state.at;
+  render();
+
+  // 결과 카드가 화면 밖으로 나가면 하단 요약 바를 띄운다
+  (function(){
+    var resultEl = document.querySelector('.result');
+    if(!resultEl || !el.mini) return;
+    function setMini(show){
+      el.mini.classList.toggle('on', show);
+      el.mini.setAttribute('aria-hidden', show ? 'false' : 'true');
+    }
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(entries){
+        setMini(!entries[0].isIntersecting);
+      }, { threshold:0, rootMargin:'-40px 0px 0px 0px' }).observe(resultEl);
+    }else{
+      window.addEventListener('scroll', function(){
+        setMini(resultEl.getBoundingClientRect().bottom < 0);
+      }, { passive:true });
+    }
+  })();
+
+  // "지금 시작" 모드에서는 완료 시각이 흐르도록 주기적으로 갱신
+  setInterval(function(){
+    if(state.mode === 'now') render();
+  }, 20000);
+})();
+</script>
+</body>
+</html>
